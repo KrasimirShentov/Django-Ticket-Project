@@ -35,7 +35,8 @@ class UserSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             'password': {
                 'write_only': True,
-                'min_length': 5
+                'min_length': 5,
+                'style': {'input_type': 'password'}
             }
         }
 
@@ -80,7 +81,7 @@ class PromoteUserSerializer(serializers.ModelSerializer):
         Update the role of the user to admin.
         """
         instance.is_staff = True
-        instance.save(update_fields='is_staff')
+        instance.save(update_fields=['is_staff'])
 
         return instance
 
@@ -117,7 +118,7 @@ class DemoteUserSerializer(serializers.ModelSerializer):
         Update the role of the user to admin.
         """
         instance.is_staff = False
-        instance.save(update_fields='is_staff')
+        instance.save(update_fields=['is_staff'])
 
         return instance
 
