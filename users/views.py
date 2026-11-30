@@ -14,9 +14,18 @@ from rest_framework import (
     status
 )
 
+from django.contrib.auth import get_user_model
+
 from users.serializers import (
     UserSerializer,
-    AuthTokenSerializer
+    AuthTokenSerializer,
+    PromoteUserSerializer,
+    DemoteUserSerializer
+)
+
+from users.permissions import (
+    SuperUserPermission,
+    AdminPermission
 )
 
 
@@ -45,6 +54,9 @@ class LogoutUserView(views.APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def post(self, request):
+        """
+        Redefine behaviour on POST request.
+        """
         request.user.auth_token.delete()
 
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -63,3 +75,38 @@ class ManageUserView(generics.RetrieveUpdateAPIView):
         Retieve and return authenticated user.
         """
         return self.request.user
+
+
+class PromoteUserView(generics.UpdateAPIView):
+    """
+    Promote a user to an admin.
+
+    Access granted to superusers only.
+    """
+    queryset  = get_user_model().objects.all()
+    serializer_class = PromoteUserSerializer
+    permission_classes = (permissions.IsAuthenticated, SuperUserPermission)
+    http_method_names = ['patch']
+
+
+class DemoteUserView(generics.UpdateAPIView):
+    """
+    Demote an admin to employee.
+
+    Access granted to superusers only. 
+    """
+    queryset = get_user_model().objects.all()
+    serializer_class = DemoteUserSerializer
+    permission_classes = (permissions.IsAuthenticated, SuperUserPermission)
+    http_method_names = ['patch']
+
+
+class ListUsersView(generics.ListAPIView):
+    """
+    List all users
+
+    Access granted to admins and superusers.
+    """
+    queryset = get_user_model().objects.all().order_by('email')
+    serializer_class = UserSerializer
+    permission_classes = (permissions.IsAuthenticated, AdminPermission)

@@ -181,10 +181,60 @@ class PrivateUserApiTests(TestCase):
         self.assertTrue(self.user.check_password(payload['password']))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
+    def test_update_user_name(self):
+        """
+        Test updating the authenticated user's name only.
+        """
+        payload = {
+            'name': 'Updated Name'
+        }
+
+        response = self.client.patch(ME_URL, payload)
+
+        self.user.refresh_from_db()
+
+        self.assertEqual(self.user.name, payload['name'])
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_update_user_email(self):
+        """
+        Test updating the authenticated user's email only
+        """
+        payload = {
+            'email': 'new@example.com'
+        }
+
+        response = self.client.patch(ME_URL, payload)
+
+        self.user.refresh_from_db()
+
+        self.assertEqual(self.user.email, payload['email'])
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_update_user_email_already_exists_fails(self):
+        """
+        Test updating user's email that is already in the database fails.
+        """
+        self.user2 = create_user(
+            email='test2@example.com',
+            password='testpass123',
+            name='Test User2'
+        )
+
+        payload = {
+            'email': 'test2@example.com'
+        }
+
+        response = self.client.patch(ME_URL, payload)
+
+        self.assertNotEqual(self.user.email, payload['email'])
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_logout_user_success(self):
         """
         Test logging out deletes the token and invalidates further requests.
         """
+        self.client.force_authenticate(user=None)
         token = Token.objects.create(user=self.user)
         self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
 
@@ -202,6 +252,7 @@ class PrivateUserApiTests(TestCase):
         """
         Test logging out without credentials returns 401 Unauthorized.
         """
+        self.client.force_authenticate(user=None)
         self.client.credentials()
         res = self.client.post(LOGOUT_URL)
 

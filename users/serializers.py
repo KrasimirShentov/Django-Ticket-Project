@@ -59,6 +59,69 @@ class UserSerializer(serializers.ModelSerializer):
         return user
 
 
+class PromoteUserSerializer(serializers.ModelSerializer):
+    """
+    Promote user to admin.
+    """
+    class Meta:
+        model = get_user_model()
+
+        fields = [
+            'id',
+            'email',
+            'name',
+            'role'
+        ]
+
+        read_only_fields = fields
+
+    def update(self, instance, validated_data):
+        """
+        Update the role of the user to admin.
+        """
+        instance.is_staff = True
+        instance.save(update_fields='is_staff')
+
+        return instance
+
+
+class DemoteUserSerializer(serializers.ModelSerializer):
+    """
+    Demote user to employee.
+    """
+    class Meta:
+        model = get_user_model()
+
+        fields = [
+            'id',
+            'email',
+            'name',
+            'role'
+        ]
+
+        read_only_fields = fields
+
+    def validate(self, attrs):
+        """
+        Check if it is tried to demote a superuser.
+        """
+        if self.instance and self.instance.is_superuser:
+            raise serializers.ValidationError(
+                'Superusers cannot be demoted.'
+            )
+
+        return attrs
+
+    def update(self, instance, validated_data):
+        """
+        Update the role of the user to admin.
+        """
+        instance.is_staff = False
+        instance.save(update_fields='is_staff')
+
+        return instance
+
+
 class AuthTokenSerializer(serializers.Serializer):
     """
     Serializer for the user authentication object.
