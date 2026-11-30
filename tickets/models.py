@@ -106,7 +106,7 @@ class Sprint(models.Model):
         ordering = ["-created_at"]
 
     def clean(self):
-        if self.start_date >= self.end_date:
+        if self.start_date > self.end_date:
             raise ValidationError(
                 "End date cannot be set before start date"
             )
