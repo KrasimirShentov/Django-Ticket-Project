@@ -209,7 +209,7 @@ class PrivateUserApiTests(TestCase):
         self.user.refresh_from_db()
 
         self.assertEqual(self.user.email, payload['email'])
-        self.assertEqual(response.status_code, status.HTTP_200_OK) 
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_update_user_email_already_exists_fails(self):
         """
