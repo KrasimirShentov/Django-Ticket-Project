@@ -5,7 +5,7 @@ from django.urls import path
 from users import views
 
 
-APP_NAME = 'users'
+app_name = 'users'
 
 urlpatterns = [
     path('register/', views.RegisterUserView.as_view(), name='register'),
