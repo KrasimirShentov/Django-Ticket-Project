@@ -20,7 +20,8 @@ from users.serializers import (
     UserSerializer,
     AuthTokenSerializer,
     PromoteUserSerializer,
-    DemoteUserSerializer
+    DemoteUserSerializer,
+    DeactivateUserSerializer
 )
 
 from users.permissions import (
@@ -97,6 +98,18 @@ class DemoteUserView(generics.UpdateAPIView):
     """
     queryset = get_user_model().objects.all()
     serializer_class = DemoteUserSerializer
+    permission_classes = (permissions.IsAuthenticated, SuperUserPermission)
+    http_method_names = ['patch']
+
+
+class DeactivateUserView(generics.UpdateAPIView):
+    """
+    Deactivate a user's profile.
+
+    Access granted to superusers only.
+    """
+    queryset = get_user_model().objects.all()
+    serializer_class = DeactivateUserSerializer
     permission_classes = (permissions.IsAuthenticated, SuperUserPermission)
     http_method_names = ['patch']
 

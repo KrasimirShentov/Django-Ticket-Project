@@ -15,6 +15,7 @@ urlpatterns = [
     path('all/', views.ListUsersView.as_view(), name='all'),
     path('me/', views.ManageUserView.as_view(), name='me'),
 
-    path('<uuid:pk>/promote', views.PromoteUserView.as_view(), name='promote'),
-    path('<uuid:pk>/demote', views.DemoteUserView.as_view(), name='demote')
+    path('<uuid:pk>/promote/', views.PromoteUserView.as_view(), name='promote'),
+    path('<uuid:pk>/demote/', views.DemoteUserView.as_view(), name='demote'),
+    path('<uuid:pk>/deactivate/', views.DeactivateUserView.as_view(), name='deactivate')
 ]
