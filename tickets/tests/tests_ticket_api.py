@@ -178,3 +178,289 @@ class TicketApiTests(APITestCase):
             self.client.get(self.list_url, {'sprint': str(self.active.id)}).data['count'], 1
         )
 
+    def test_ticket_defaults_to_todo(self):
+        ticket = Ticket.objects.create(
+            title='New',
+            estimation=1,
+            priority='low',
+            creator=self.admin
+        )
+
+        self.assertEqual(
+            ticket.status,
+            Ticket.Status.TODO
+        )
+
+    def test_ticket_default_priority(self):
+        ticket = Ticket.objects.create(
+            title='New',
+            estimation=1,
+            creator=self.admin
+        )
+
+        self.assertEqual(
+            ticket.priority,
+            Ticket.Priority.MEDIUM
+        )
+
+    def test_filter_done_status(self):
+        self.ticket.status = Ticket.Status.DONE
+        self.ticket.save()
+
+        self.client.force_authenticate(self.employee)
+
+        response = self.client.get(
+            self.list_url,
+            {'status': Ticket.Status.DONE}
+        )
+
+        self.assertEqual(response.data['count'], 1)
+
+    def test_filter_returns_empty_result(self):
+        self.client.force_authenticate(self.employee)
+
+        response = self.client.get(
+            self.list_url,
+            {'priority': 'high'}
+        )
+
+        self.assertEqual(
+            response.data['count'],
+            0
+        )
+
+    def test_admin_can_assign_ticket_to_active_sprint(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            self.detail_url,
+            {'sprint': str(self.active.id)}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertEqual(
+            self.ticket.sprint,
+            self.active
+        )
+
+    def test_updating_ticket_does_not_change_creator(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            self.detail_url,
+            {
+                'title': 'Changed'
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertEqual(
+            self.ticket.creator,
+            self.admin
+        )
+
+    def test_ticket_str(self):
+        self.assertEqual(
+            str(self.ticket),
+            'Existing'
+        )
+
+    def test_ticket_is_backlog_false(self):
+        self.ticket.sprint = self.active
+        self.ticket.save()
+
+        self.assertFalse(
+            self.ticket.is_backlog
+        )
+
+    def test_ticket_can_be_moved_to_backlog(self):
+        sprint = Sprint.objects.create(
+            name='Sprint 1',
+            start_date=datetime.date.today(),
+            end_date=datetime.date.today() + datetime.timedelta(days=7),
+            created_by=self.admin
+        )
+        self.ticket.sprint = sprint
+        self.ticket.save()
+
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/',
+            {'sprint': None},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertIsNone(self.ticket.sprint)
+
+
+    def test_ticket_creator_cannot_be_updated(self):
+        other_user = User.objects.create_user(
+            email='other@test.com',
+            password='password123'
+        )
+
+        self.client.force_authenticate(self.admin)
+
+        self.client.patch(
+            f'/api/tickets/{self.ticket.id}/',
+            {'creator': str(other_user.id)}
+        )
+
+        self.ticket.refresh_from_db()
+
+        self.assertEqual(
+            self.ticket.creator,
+            self.admin
+        )
+
+
+    def test_ticket_status_can_be_updated_to_done(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/',
+            {'status': Ticket.Status.DONE}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertEqual(
+            self.ticket.status,
+            Ticket.Status.DONE
+        )
+
+    def test_ticket_priority_can_be_updated(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/',
+            {'priority': Ticket.Priority.HIGH}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertEqual(
+            self.ticket.priority,
+            Ticket.Priority.HIGH
+        )
+
+
+    def test_backlog_endpoint_does_not_return_ticket_with_sprint(self):
+        sprint = Sprint.objects.create(
+            name='Sprint 1',
+            start_date=datetime.date.today(),
+            end_date=datetime.date.today() + datetime.timedelta(days=7),
+            created_by=self.admin
+        )
+        
+        self.ticket.sprint = sprint
+        self.ticket.save()
+
+        self.client.force_authenticate(self.employee)
+
+        response = self.client.get(
+            '/api/tickets/backlog/'
+        )
+
+        ids = {
+            item['id']
+            for item in response.data['results']
+        }
+
+        self.assertNotIn(
+            str(self.ticket.id),
+            ids
+        )
+
+
+    def test_delete_ticket_removes_ticket(self):
+        ticket_id = self.ticket.id
+
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.delete(
+            f'/api/tickets/{ticket_id}/'
+        )
+
+        self.assertEqual(response.status_code, 204)
+
+        self.assertFalse(
+            Ticket.objects.filter(
+                id=ticket_id
+            ).exists()
+        )
+
+
+    def test_patch_title_only(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/',
+            {
+                'title': 'Updated Ticket Title'
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertEqual(
+            self.ticket.title,
+            'Updated Ticket Title'
+        )
+
+
+    def test_patch_description_only(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/',
+            {
+                'description': 'New description'
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertEqual(
+            self.ticket.description,
+            'New description'
+        )
+
+
+    def test_employee_cannot_delete_ticket(self):
+        self.client.force_authenticate(self.employee)
+
+        response = self.client.delete(
+            f'/api/tickets/{self.ticket.id}/'
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+
+    def test_invalid_ticket_id_returns_404(self):
+        self.client.force_authenticate(self.employee)
+
+        response = self.client.get(
+            '/api/tickets/00000000-0000-0000-0000-000000000000/'
+        )
+
+        self.assertEqual(response.status_code, 404)

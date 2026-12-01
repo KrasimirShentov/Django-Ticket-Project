@@ -7,7 +7,8 @@ from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.serializers import UUIDField
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
 # TODO: replace IsAdminUser with IsAdmin from users.permissions once it exists
 # (an admin is a user with is_staff=True, which is what IsAdminUser checks)
 from rest_framework.permissions import IsAuthenticated
@@ -205,7 +206,42 @@ class SprintViewSet(BaseModelViewSet):
             status = status.HTTP_200_OK
         )
 
-    @extend_schema(responses=TicketSerializer(many=True), filters=False)
+    @extend_schema(responses=TicketSerializer(many=True), filters=False,
+                   parameters=[
+                       OpenApiParameter(
+                           name='priority',
+                           type=OpenApiTypes.STR,
+                           enum=Ticket.Priority.values,
+                           description='Filter tickets by priority'
+                       ),
+                       OpenApiParameter(
+                            name='assignee',
+                            type=OpenApiTypes.UUID,
+                            description='Filter tickets by assignee'
+                        ),
+                        OpenApiParameter(
+                            name='status',
+                            type=OpenApiTypes.STR,
+                            enum=Ticket.Status.values,
+                            description='Filter tickets by status'
+                        ),
+                        OpenApiParameter(
+                            name='created_after',
+                            type=OpenApiTypes.DATE,
+                        ),
+                        OpenApiParameter(
+                            name='created_before',
+                            type=OpenApiTypes.DATE,
+                        ),
+                        OpenApiParameter(
+                            name='updated_after',
+                            type=OpenApiTypes.DATE,
+                        ),
+                        OpenApiParameter(
+                            name='updated_before',
+                            type=OpenApiTypes.DATE,
+                        ),
+                   ])
     @action(detail=True, methods=['get'],
         serializer_class=TicketSerializer,
         filterset_class=TicketFilter)
