@@ -78,40 +78,26 @@ class ManageUserView(generics.RetrieveUpdateAPIView):
         return self.request.user
 
 
-class PromoteUserView(generics.UpdateAPIView):
-    """
-    Promote a user to an admin.
+class BaseSuperUserPatchView(generics.UpdateAPIView):
+    """Base PATCH view for superuser-only user state transitions."""
+    queryset = get_user_model().objects.all()
+    permission_classes = (permissions.IsAuthenticated, SuperUserPermission)
+    http_method_names = ['patch']
 
-    Access granted to superusers only.
-    """
-    queryset  = get_user_model().objects.all()
+
+class PromoteUserView(BaseSuperUserPatchView):
+    """Promote a user to an admin."""
     serializer_class = PromoteUserSerializer
-    permission_classes = (permissions.IsAuthenticated, SuperUserPermission)
-    http_method_names = ['patch']
 
 
-class DemoteUserView(generics.UpdateAPIView):
-    """
-    Demote an admin to employee.
-
-    Access granted to superusers only. 
-    """
-    queryset = get_user_model().objects.all()
+class DemoteUserView(BaseSuperUserPatchView):
+    """Demote an admin to employee."""
     serializer_class = DemoteUserSerializer
-    permission_classes = (permissions.IsAuthenticated, SuperUserPermission)
-    http_method_names = ['patch']
 
 
-class DeactivateUserView(generics.UpdateAPIView):
-    """
-    Deactivate a user's profile.
-
-    Access granted to superusers only.
-    """
-    queryset = get_user_model().objects.all()
+class DeactivateUserView(BaseSuperUserPatchView):
+    """Deactivate a user's profile."""
     serializer_class = DeactivateUserSerializer
-    permission_classes = (permissions.IsAuthenticated, SuperUserPermission)
-    http_method_names = ['patch']
 
 
 class ListUsersView(generics.ListAPIView):
