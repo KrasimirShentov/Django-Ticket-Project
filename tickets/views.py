@@ -145,7 +145,7 @@ class TicketViewSet(BaseModelViewSet):
             not request.user.is_staff
             and request.user.pk != user_id
         ):
-            raise self.PermissionDenied(
+            raise PermissionDenied(
                 'You may only retrieve tickets assigned to yourself.'
             )
 
@@ -195,7 +195,7 @@ class SprintViewSet(BaseModelViewSet):
             sprint.status = Sprint.Status.CLOSED
 
             sprint.save(
-                updated_fields = ['stauts', 'updated_at']
+                update_fields = ['status', 'updated_at']
             )
 
         serializer = self.get_serializer(sprint)

@@ -57,6 +57,24 @@ class Ticket(models.Model):
     def __str__(self):
         return self.title
 
+    def clean(self):
+        super().clean()
+
+        if self.sprint_id is None:
+            return
+
+        if self.sprint.status != Sprint.Status.CLOSED:
+            return
+
+        previous_sprint_id = (
+            Ticket.objects.filter(pk=self.pk)
+            .values_list('sprint_id', flat=True)
+            .first()
+        )
+
+        if previous_sprint_id != self.sprint_id:
+            raise ValidationError("Cannot assign ticket to a closed sprint!")
+    
     @property
     def is_backlog(self):
         return self.sprint_id is None
@@ -106,7 +124,9 @@ class Sprint(models.Model):
         ordering = ["-created_at"]
 
     def clean(self):
-        if self.start_date > self.end_date:
+        super().clean()
+
+        if self.start_date > self.end_date and self.start_date >= self.end_date:
             raise ValidationError(
                 "End date cannot be set before start date"
             )
