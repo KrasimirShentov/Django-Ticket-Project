@@ -6,7 +6,7 @@ import datetime
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
-from .models import Sprint, Ticket
+from tickets.models import Sprint, Ticket
 
 User = get_user_model()
 
