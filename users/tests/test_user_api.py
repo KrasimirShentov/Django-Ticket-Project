@@ -1,7 +1,11 @@
 """
 Tests for the User API.
 """
-from django.test import TestCase
+from django.core.cache import cache
+from django.test import (
+    TestCase,
+    override_settings
+)
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
@@ -257,3 +261,54 @@ class PrivateUserApiTests(TestCase):
         res = self.client.post(LOGOUT_URL)
 
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class LoginThrottlingApiTests(TestCase):
+    """
+    Test rate limiting on the login endpoint.
+    """
+
+    def setUp(self):
+        cache.clear()
+        self.login_url = reverse('users:login')
+        self.user = create_user(
+            email='user@example.com',
+            password='testpassword123',
+            name='Test User',
+        )
+
+        self.client = APIClient()
+
+    def tearDown(self):
+        cache.clear()
+
+    @override_settings(
+        REST_FRAMEWORK={
+            'DEFAULT_THROTTLE_CLASSES': [
+                'rest_framework.throttling.ScopedRateThrottle',
+            ],
+            'DEFAULT_THROTTLE_RATES': {
+                'login': '5/min',
+            },
+        }
+    )
+    def test_login_throttles_after_five_attempts(self):
+        """
+        Test 5 login attempts are allowed and the 6th returns 429.
+        """
+        bad_payload = {
+            'email': 'test@example.com',
+            'password': 'wrongpass',
+        }
+
+        for attempt in range(5):
+            res = self.client.post(self.login_url, bad_payload)
+            self.assertEqual(
+                res.status_code,
+                status.HTTP_400_BAD_REQUEST,
+                f'Expected 400 on attempt {attempt + 1}, got {res.status_code}',
+            )
+
+        throttled_res = self.client.post(self.login_url, bad_payload)
+        self.assertEqual(throttled_res.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertIn('Retry-After', throttled_res.headers)
