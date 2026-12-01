@@ -4,15 +4,14 @@ Views for the user-related operations
 from rest_framework import (
     generics,
     permissions,
-    authentication
+    authentication,
+    views,
+    status
 )
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.settings import api_settings
 from rest_framework.response import Response
-from rest_framework import (
-    views,
-    status
-)
+from rest_framework.throttling import ScopedRateThrottle
 
 from django.contrib.auth import get_user_model
 
@@ -45,6 +44,8 @@ class CreateTokenView(ObtainAuthToken):
     serializer_class = AuthTokenSerializer
     permission_classes = (permissions.AllowAny,)
     renderer_classes = api_settings.DEFAULT_RENDERER_CLASSES
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
 
 class LogoutUserView(views.APIView):
