@@ -8,6 +8,8 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework import status
 
+from rest_framework.authtoken.models import Token
+
 
 class UserRolesTest(TestCase):
     """
@@ -99,9 +101,6 @@ class UserRolesTest(TestCase):
         self.assertFalse(self.employee.is_staff)
         self.assertEqual(self.employee.role, 'Employee')
         self.assertEqual(res.data['role'], 'Employee')
-
-
-from rest_framework.authtoken.models import Token
 
 
 class DeactivateUserApiTests(TestCase):
