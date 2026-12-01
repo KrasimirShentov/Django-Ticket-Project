@@ -8,6 +8,8 @@ from django.contrib.auth import (
 
 from rest_framework import serializers
 
+from rest_framework.authtoken.models import Token
+
 
 class UserSerializer(serializers.ModelSerializer):
     """
@@ -119,6 +121,46 @@ class DemoteUserSerializer(serializers.ModelSerializer):
         """
         instance.is_staff = False
         instance.save(update_fields=['is_staff'])
+
+        return instance
+
+
+class DeactivateUserSerializer(serializers.ModelSerializer):
+    """
+    Deactivate user's account. (is_active = False)
+    """
+    class Meta:
+        model = get_user_model()
+
+        fields = [
+            'id',
+            'email',
+            'name',
+            'role',
+            'is_active'
+        ]
+
+        read_only_fields = fields
+
+    def validate(self, attrs):
+        """
+        Check if it is tried to deactivate a superuser.
+        """
+        if self.instance and self.instance.is_superuser:
+            raise serializers.ValidationError(
+                'Superusers cannot be deactivated.'
+            )
+
+        return attrs
+
+    def update(self, instance, validated_data):
+        """
+        Update the active status of the user and
+        delete the tokens associated with them.
+        """
+        instance.is_active = False
+        instance.save(update_fields=['is_active'])
+        Token.objects.filter(user=instance).delete()
 
         return instance
 
