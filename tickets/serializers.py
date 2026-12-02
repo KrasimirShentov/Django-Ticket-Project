@@ -34,7 +34,7 @@ class SprintSerializer(serializers.ModelSerializer):
         start_date = attrs.get(
             'start_date',
             self.instance.start_date if self.instance else None)
-        
+
         end_date = attrs.get(
             'end_date',
             self.instance.end_date if self.instance else None)
