@@ -194,5 +194,3 @@ class SprintAdmin(admin.ModelAdmin):
             obj.created_by = request.user
 
         super().save_model(request, obj, form, change)
- 
- 

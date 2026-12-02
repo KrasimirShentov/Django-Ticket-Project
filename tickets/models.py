@@ -20,7 +20,7 @@ class Ticket(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    
+
     assignee = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -44,10 +44,10 @@ class Ticket(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     sprint = models.ForeignKey(
-        'Sprint', 
-        null=True, 
-        blank=True, 
-        on_delete=models.SET_NULL, 
+        'Sprint',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
         related_name='tickets'
     )
 
@@ -74,7 +74,7 @@ class Ticket(models.Model):
 
         if previous_sprint_id != self.sprint_id:
             raise ValidationError("Cannot assign ticket to a closed sprint!")
-    
+
     @property
     def is_backlog(self):
         return self.sprint_id is None
@@ -126,7 +126,7 @@ class Sprint(models.Model):
     def clean(self):
         super().clean()
 
-        if self.start_date > self.end_date and self.start_date >= self.end_date:
+        if self.start_date > self.end_date:
             raise ValidationError(
                 "End date cannot be set before start date"
             )

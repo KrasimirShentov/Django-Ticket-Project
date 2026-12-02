@@ -335,7 +335,7 @@ class SprintApiTests(APITestCase):
         )
 
     def test_sprint_ordering(self):
-        older = Sprint.objects.create(
+        Sprint.objects.create(
             name='Older',
             start_date=datetime.date.today(),
             end_date=datetime.date.today(),

@@ -1,0 +1,11 @@
+[MASTER]
+load-plugins=pylint_django
+django-settings-module=config.settings
+ignore=migrations
+[MESSAGES CONTROL]
+disable=
+   too-many-ancestors,
+   too-few-public-methods,
+[DESIGN]
+max-public-methods=50
+max-attributes=10
