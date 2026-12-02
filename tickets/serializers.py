@@ -1,3 +1,9 @@
+"""
+    Serializers for ticket and sprint management.
+
+    Handle data representation, input validation
+    and ticket relationship updates.            
+"""
 from rest_framework import serializers
 from .models import Sprint, Ticket
 
@@ -7,6 +13,13 @@ User = get_user_model()
 
 
 class TicketSerializer(serializers.ModelSerializer):
+    """
+        Serialize and validate ticket data.
+
+        Handle ticket creation, retrieval and updates,
+        including validation of sprint assignments            
+    """
+
     class Meta:
         model = Ticket
         fields = [
@@ -31,12 +44,26 @@ class TicketSerializer(serializers.ModelSerializer):
 
 
 class SprintSerializer(serializers.ModelSerializer):
+    """
+        Serialize and validate sprint data.
+
+        Vlidate sprint dates and protect automatically
+        managed fields from client modification            
+    """
+
     class Meta:
         model = Sprint
         fields = '__all__'
         read_only_fields = ['id', 'created_by', 'created_at', 'updated_at']
 
     def validate(self, attrs):
+        """
+            Validate the sprint date range.
+
+            Use existing instace values when validation partial
+            updates to ensure the resulting date range is valid.            
+        """
+
         start_date = attrs.get(
             'start_date',
             self.instance.start_date if self.instance else None)
@@ -54,6 +81,12 @@ class SprintSerializer(serializers.ModelSerializer):
 
 
 class TicketAssigneeChangeSerializer(serializers.ModelSerializer):
+    """
+        Handle changes to a ticket's assignee.
+
+        Accept an existing user's ID or null to unassign the ticket.            
+    """
+    
     assignee = serializers.PrimaryKeyRelatedField(
         queryset=User.objects.all(),
         allow_null=True,
@@ -66,6 +99,10 @@ class TicketAssigneeChangeSerializer(serializers.ModelSerializer):
 
 
 class TicketCreatorChangeSerializer(serializers.ModelSerializer):
+    """
+        Handle changes to a ticket's creator using an existing user ID.            
+    """
+
     creator = serializers.PrimaryKeyRelatedField(
         queryset=User.objects.all()
     )
@@ -76,6 +113,12 @@ class TicketCreatorChangeSerializer(serializers.ModelSerializer):
 
 
 class TicketSprintChangeSerializer(serializers.ModelSerializer):
+    """
+        Handle changes to a ticket's sprint assignment.
+
+        Allow tickets to move between eligible sprints
+        or return to the backlog.
+    """
     sprint = serializers.PrimaryKeyRelatedField(
         queryset=Sprint.objects.all(),
         allow_null=True,
@@ -87,6 +130,13 @@ class TicketSprintChangeSerializer(serializers.ModelSerializer):
         fields = ['sprint']
 
     def validate_sprint(self, sprint):
+        """
+            Validate the requested sprint assignment.
+
+            Reject new assignments to close sprints while allowing
+            unchanged assignments and moves to the backlog            
+        """
+        
         if sprint is None:
             return sprint
 

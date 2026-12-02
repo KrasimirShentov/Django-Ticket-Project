@@ -1,3 +1,9 @@
+"""
+    API views for ticket and sprint management.
+
+    Provide CRUD operations, role-based permissions,
+    filtering, pagination and custom management ations.            
+"""
 from django_filters.rest_framework import DjangoFilterBackend
 from django.contrib.auth import get_user_model
 from rest_framework import viewsets, status
@@ -26,24 +32,40 @@ User = get_user_model()
 
 
 class TicketPagination(PageNumberPagination):
+    """
+        Configure pagination for ticket and sprint collections.            
+    """
+
     page_size = 10
     page_size_query_param = 'page_size'
     max_page_size = 100
 
 
 class BaseModelViewSet(viewsets.ModelViewSet):
+    """
+        Base ViewSet for ticket and sprint management.
+    """
+
     pagination_class = TicketPagination
     filter_backends = [DjangoFilterBackend]
 
     read_actions = ('list', 'retrieve')
 
     def get_permissions(self):
+        """
+            Determine permissions based on the requested action.
+        """
+
         if self.action in self.read_actions:
             return [IsAuthenticated()]
 
         return [IsAuthenticated(), AdminPermission()]
 
     def collection_response(self, queryset, serializer_class):
+        """
+            Serialize and return a collection of model instances.            
+        """
+
         page = self.paginate_queryset(queryset)
 
         if page is not None:
@@ -64,6 +86,22 @@ class BaseModelViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     def filter_tickets(self, queryset, restrict_assignee=True):
+        """
+            Validate and apply ticket filters to the given queryset
+            Reject invalid filter values and reversed date ranges.
+
+            Args:
+                queryset: The ticket queryset to be filterred.
+                restriction_assignee: Whether to enforce assignee
+                filtering restrictions for employee
+
+            Returns:
+                The filtered ticket queryset
+
+            Raises:
+                ValidationError: If filter values or date ranges are invalid            
+        """
+
         ticket_filter = TicketFilter(
             data=self.request.query_params,
             queryset=queryset,
@@ -104,6 +142,10 @@ class BaseModelViewSet(viewsets.ModelViewSet):
 
 
 class TicketViewSet(BaseModelViewSet):
+    """
+        Provide API endpoints for ticket management.            
+    """
+
     queryset = Ticket.objects.select_related('assignee', 'creator', 'sprint')
     serializer_class = TicketSerializer
     filterset_class = TicketFilter
@@ -116,7 +158,9 @@ class TicketViewSet(BaseModelViewSet):
     )
 
     def perform_create(self, serializer):
-        # the creator is always the authenticated user
+        """
+            Assign the authenticated user as the creator of a new ticket.            
+        """
         serializer.save(creator=self.request.user)
 
     def filter_queryset(self, queryset):
@@ -176,6 +220,10 @@ class TicketViewSet(BaseModelViewSet):
         serializer_class=TicketAssigneeChangeSerializer,
     )
     def assignee_change(self, request, pk=None):
+        """
+            Update the assignee of an existing ticket.            
+        """
+
         ticket = self.get_object()
 
         serializer = TicketAssigneeChangeSerializer(
@@ -196,6 +244,10 @@ class TicketViewSet(BaseModelViewSet):
         serializer_class=TicketCreatorChangeSerializer,
     )
     def creator_change(self, request, pk=None):
+        """
+            Update the creator of an existing ticket.            
+        """
+
         ticket = self.get_object()
 
         serializer = TicketCreatorChangeSerializer(
@@ -217,6 +269,10 @@ class TicketViewSet(BaseModelViewSet):
         serializer_class=TicketSprintChangeSerializer,
     )
     def sprint_change(self, request, pk=None):
+        """
+            Update the sprint assignment of an existing ticket
+        """
+
         ticket = self.get_object()
 
         serializer = TicketSprintChangeSerializer(
@@ -232,6 +288,10 @@ class TicketViewSet(BaseModelViewSet):
 
 
 class SprintViewSet(BaseModelViewSet):
+    """
+        Provide API endpoints for the sprint management            
+    """
+
     queryset = Sprint.objects.select_related('created_by')
     serializer_class = SprintSerializer
     filterset_class = SprintFilter
@@ -243,6 +303,10 @@ class SprintViewSet(BaseModelViewSet):
     ]
 
     def perform_create(self, serializer):
+        """
+            Assign the authenticated user as the creator of a new sprint            
+        """
+                
         serializer.save(created_by=self.request.user)
 
     def filter_queryset(self, queryset):

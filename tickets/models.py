@@ -6,12 +6,26 @@ from django.db import models
 
 
 class Ticket(models.Model):
+    """
+        Represent a work item with an optional assignee and sprint.
+
+        Tickets without an assigned sprint belong to the backlog
+    """
+
     class Priority(models.TextChoices):
+        """
+            Define the available ticket priority levels.
+        """
+
         LOW = 'low', 'Low'
         MEDIUM = 'medium', 'Medium'
         HIGH = 'high', 'High'
 
     class Status(models.TextChoices):
+        """
+            Define the available stages of a ticket's workflow.
+        """
+
         TODO = "TODO", "To Do"
         IN_PROGRESS = "IN_PROGRESS", "In Progress"
         IN_REVIEW = "IN_REVIEW", "In Review"
@@ -60,6 +74,13 @@ class Ticket(models.Model):
         return self.title
 
     def clean(self):
+        """
+            Prevents tickets from being newly assigned to closed sprints.
+
+            Allow existing tickets in closed sprints to be edited
+            without chaning their sprint assignment.            
+        """
+
         super().clean()
 
         if self.sprint_id is None:
@@ -79,10 +100,19 @@ class Ticket(models.Model):
 
     @property
     def is_backlog(self):
+        """
+            Returns whether the ticket belongs to the backlog.
+        """
         return self.sprint_id is None
 
 
 class Sprint(models.Model):
+    """
+        Represent a time period during which tickets are organized.
+
+        Sprints can be active or closed. Deleting a sprint moves
+        its associated tickets back to the backlog            
+    """
 
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Active"
@@ -126,6 +156,9 @@ class Sprint(models.Model):
         ordering = ["-created_at"]
 
     def clean(self):
+        """
+            Ensure the sprint end date is not before its start date.            
+        """
         super().clean()
 
         if self.start_date > self.end_date:
