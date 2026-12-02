@@ -464,3 +464,205 @@ class TicketApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+    def test_admin_can_change_assignee(self):
+        new_assignee = User.objects.create_user(
+            email='assignee@test.com',
+            password='test123'
+        )
+
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/assignee_change/',
+            {
+                'assignee': str(new_assignee.id)
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertEqual(
+            self.ticket.assignee,
+            new_assignee
+        )
+
+
+    def test_change_assignee_invalid_user_returns_404(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/assignee_change/',
+            {
+                'assignee':
+                '00000000-0000-0000-0000-000000000000'
+            }
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+
+    def test_employee_cannot_change_assignee(self):
+        user = User.objects.create_user(
+            email='assignee@test.com',
+            password='test123'
+        )
+
+        self.client.force_authenticate(self.employee)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/assignee_change/',
+            {
+                'assignee': str(user.id)
+            }
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+
+    def test_admin_can_change_creator(self):
+        new_creator = User.objects.create_user(
+            email='creator@test.com',
+            password='test123'
+        )
+
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/creator_change/',
+            {
+                'creator': str(new_creator.id)
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertEqual(
+            self.ticket.creator,
+            new_creator
+        )
+
+
+    def test_change_creator_invalid_user_returns_404(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/creator_change/',
+            {
+                'creator':
+                '00000000-0000-0000-0000-000000000000'
+            }
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+
+    def test_employee_cannot_change_creator(self):
+        user = User.objects.create_user(
+            email='creator@test.com',
+            password='test123'
+        )
+
+        self.client.force_authenticate(self.employee)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/creator_change/',
+            {
+                'creator': str(user.id)
+            }
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+
+    def test_admin_can_change_sprint(self):
+        sprint = Sprint.objects.create(
+            name='Sprint 2',
+            start_date=datetime.date.today(),
+            end_date=datetime.date.today() + datetime.timedelta(days=7),
+            created_by=self.admin
+        )
+
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/sprint_change/',
+            {
+                'sprint': str(sprint.id)
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertEqual(
+            self.ticket.sprint,
+            sprint
+        )
+
+
+    def test_admin_can_move_ticket_to_backlog_using_sprint_change(self):
+        sprint = Sprint.objects.create(
+            name='Sprint 2',
+            start_date=datetime.date.today(),
+            end_date=datetime.date.today() + datetime.timedelta(days=7),
+            created_by=self.admin
+        )
+
+        self.ticket.sprint = sprint
+        self.ticket.save()
+
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/sprint_change/',
+            {
+                'sprint': None
+            },
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.ticket.refresh_from_db()
+
+        self.assertIsNone(self.ticket.sprint)
+
+
+    def test_change_sprint_invalid_sprint_returns_404(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/sprint_change/',
+            {
+                'sprint':
+                '00000000-0000-0000-0000-000000000000'
+            }
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+
+    def test_employee_cannot_change_sprint(self):
+        sprint = Sprint.objects.create(
+            name='Sprint 2',
+            start_date=datetime.date.today(),
+            end_date=datetime.date.today() + datetime.timedelta(days=7),
+            created_by=self.admin
+        )
+
+        self.client.force_authenticate(self.employee)
+
+        response = self.client.patch(
+            f'/api/tickets/{self.ticket.id}/sprint_change/',
+            {
+                'sprint': str(sprint.id)
+            }
+        )
+
+        self.assertEqual(response.status_code, 403)
