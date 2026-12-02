@@ -35,7 +35,6 @@ class TicketInline(admin.TabularInline):
 
 
 @admin.register(Ticket)
-
 class TicketAdmin(admin.ModelAdmin):
 
     """
@@ -106,14 +105,14 @@ class TicketAdmin(admin.ModelAdmin):
 
         (None, {'fields': ('id', 'title', 'description')}),
 
-        ('Planning', {'fields': ('assignee', 'priority', 'status', 'estimation', 'sprint')}),
+        ('Planning', {'fields': ('assignee', 'priority',
+         'status', 'estimation', 'sprint')}),
 
         ('Audit', {'fields': ('creator', 'created_at', 'updated_at')}),
 
     )
 
     def save_model(self, request, obj, form, change):
-
         """
 
         The creator is always the logged-in admin, never chosen by hand.
@@ -128,7 +127,6 @@ class TicketAdmin(admin.ModelAdmin):
 
 
 @admin.register(Sprint)
-
 class SprintAdmin(admin.ModelAdmin):
 
     """
@@ -182,7 +180,6 @@ class SprintAdmin(admin.ModelAdmin):
     inlines = [TicketInline]
 
     def save_model(self, request, obj, form, change):
-
         """
 
         The sprint's creator is always the logged-in admin.

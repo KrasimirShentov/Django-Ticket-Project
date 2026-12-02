@@ -38,8 +38,10 @@ class Ticket(models.Model):
     )
 
     estimation = models.PositiveIntegerField()
-    priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.MEDIUM)
-    status = models.CharField(max_length=15, choices=Status.choices, default=Status.TODO)
+    priority = models.CharField(
+        max_length=10, choices=Priority.choices, default=Priority.MEDIUM)
+    status = models.CharField(
+        max_length=15, choices=Status.choices, default=Status.TODO)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

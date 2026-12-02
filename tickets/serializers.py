@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
+
 class TicketSerializer(serializers.ModelSerializer):
     class Meta:
         model = Ticket
@@ -24,8 +25,10 @@ class TicketSerializer(serializers.ModelSerializer):
             return sprint
         moving_to_new_sprint = self.instance is None or self.instance.sprint_id != sprint.id
         if sprint.status == Sprint.Status.CLOSED and moving_to_new_sprint:
-            raise serializers.ValidationError('Cannot assign a ticket to a closed sprint.')
+            raise serializers.ValidationError(
+                'Cannot assign a ticket to a closed sprint.')
         return sprint
+
 
 class SprintSerializer(serializers.ModelSerializer):
     class Meta:
@@ -48,6 +51,7 @@ class SprintSerializer(serializers.ModelSerializer):
             )
 
         return attrs
+
 
 class TicketAssigneeChangeSerializer(serializers.ModelSerializer):
     assignee = serializers.PrimaryKeyRelatedField(

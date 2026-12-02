@@ -10,6 +10,7 @@ from tickets.models import Sprint, Ticket
 
 User = get_user_model()
 
+
 class TicketApiTests(APITestCase):
     def setUp(self):
         self.admin = User.objects.create_user(
@@ -45,13 +46,17 @@ class TicketApiTests(APITestCase):
         self.client.force_authenticate(self.employee)
         self.assertEqual(self.client.get(self.list_url).status_code, 200)
         self.assertEqual(self.client.get(self.detail_url).status_code, 200)
-        self.assertEqual(self.client.get(self.list_url + 'backlog/').status_code, 200)
+        self.assertEqual(self.client.get(
+            self.list_url + 'backlog/').status_code, 200)
 
     def test_employee_cannot_write(self):
         self.client.force_authenticate(self.employee)
-        self.assertEqual(self.client.post(self.list_url, self.valid).status_code, 403)
-        self.assertEqual(self.client.put(self.detail_url, self.valid).status_code, 403)
-        self.assertEqual(self.client.patch(self.detail_url, {'title': 'x'}).status_code, 403)
+        self.assertEqual(self.client.post(
+            self.list_url, self.valid).status_code, 403)
+        self.assertEqual(self.client.put(
+            self.detail_url, self.valid).status_code, 403)
+        self.assertEqual(self.client.patch(
+            self.detail_url, {'title': 'x'}).status_code, 403)
         self.assertEqual(self.client.delete(self.detail_url).status_code, 403)
 
     def test_admin_full_crud(self):
@@ -59,7 +64,8 @@ class TicketApiTests(APITestCase):
         created = self.client.post(self.list_url, self.valid)
         self.assertEqual(created.status_code, 201)
         url = f"/api/tickets/{created.data['id']}/"
-        self.assertEqual(self.client.patch(url, {'priority': 'low'}).status_code, 200)
+        self.assertEqual(self.client.patch(
+            url, {'priority': 'low'}).status_code, 200)
         self.assertEqual(self.client.delete(url).status_code, 204)
 
     # --- creator
@@ -75,38 +81,44 @@ class TicketApiTests(APITestCase):
             self.list_url, {**self.valid, 'creator': str(self.employee.id)}
         )
         self.assertEqual(str(response.data['creator']), str(self.admin.id))
-        patched = self.client.patch(self.detail_url, {'creator': str(self.employee.id)})
+        patched = self.client.patch(
+            self.detail_url, {'creator': str(self.employee.id)})
         self.assertEqual(str(patched.data['creator']), str(self.admin.id))
 
     # --- validation
     def test_assignee_is_optional(self):
         self.client.force_authenticate(self.admin)
         data = {k: v for k, v in self.valid.items() if k != 'assignee'}
-        self.assertEqual(self.client.post(self.list_url, data).status_code, 201)
+        self.assertEqual(self.client.post(
+            self.list_url, data).status_code, 201)
 
     def test_nonexistent_assignee_rejected(self):
         self.client.force_authenticate(self.admin)
         response = self.client.post(
-            self.list_url, {**self.valid, 'assignee': '00000000-0000-0000-0000-000000000000'}
+            self.list_url, {**self.valid,
+                            'assignee': '00000000-0000-0000-0000-000000000000'}
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn('assignee', response.data)
 
     def test_negative_estimation_rejected(self):
         self.client.force_authenticate(self.admin)
-        response = self.client.post(self.list_url, {**self.valid, 'estimation': -1})
+        response = self.client.post(
+            self.list_url, {**self.valid, 'estimation': -1})
         self.assertEqual(response.status_code, 400)
         self.assertIn('estimation', response.data)
 
     def test_invalid_priority_rejected(self):
         self.client.force_authenticate(self.admin)
-        response = self.client.post(self.list_url, {**self.valid, 'priority': 'urgent'})
+        response = self.client.post(
+            self.list_url, {**self.valid, 'priority': 'urgent'})
         self.assertEqual(response.status_code, 400)
         self.assertIn('priority', response.data)
 
     def test_missing_ticket_returns_404(self):
         self.client.force_authenticate(self.admin)
-        response = self.client.get('/api/tickets/00000000-0000-0000-0000-000000000000/')
+        response = self.client.get(
+            '/api/tickets/00000000-0000-0000-0000-000000000000/')
         self.assertEqual(response.status_code, 404)
 
     # --- sprint / backlog
@@ -115,13 +127,15 @@ class TicketApiTests(APITestCase):
 
     def test_cannot_create_ticket_in_closed_sprint(self):
         self.client.force_authenticate(self.admin)
-        response = self.client.post(self.list_url, {**self.valid, 'sprint': str(self.closed.id)})
+        response = self.client.post(
+            self.list_url, {**self.valid, 'sprint': str(self.closed.id)})
         self.assertEqual(response.status_code, 400)
         self.assertIn('sprint', response.data)
 
     def test_cannot_move_ticket_into_closed_sprint(self):
         self.client.force_authenticate(self.admin)
-        response = self.client.patch(self.detail_url, {'sprint': str(self.closed.id)})
+        response = self.client.patch(
+            self.detail_url, {'sprint': str(self.closed.id)})
         self.assertEqual(response.status_code, 400)
 
     def test_ticket_already_in_closed_sprint_stays_editable(self):
@@ -129,14 +143,17 @@ class TicketApiTests(APITestCase):
             title='Old', estimation=1, priority='low', creator=self.admin, sprint=self.closed
         )
         self.client.force_authenticate(self.admin)
-        response = self.client.patch(f'/api/tickets/{ticket.id}/', {'title': 'Renamed'})
+        response = self.client.patch(
+            f'/api/tickets/{ticket.id}/', {'title': 'Renamed'})
         self.assertEqual(response.status_code, 200)
 
     def test_admin_moves_ticket_between_backlog_and_sprint(self):
         self.client.force_authenticate(self.admin)
-        to_sprint = self.client.patch(self.detail_url, {'sprint': str(self.active.id)})
+        to_sprint = self.client.patch(
+            self.detail_url, {'sprint': str(self.active.id)})
         self.assertEqual(to_sprint.status_code, 200)
-        back = self.client.patch(self.detail_url, {'sprint': None}, format='json')
+        back = self.client.patch(
+            self.detail_url, {'sprint': None}, format='json')
         self.assertEqual(back.status_code, 200)
         self.assertIsNone(back.data['sprint'])
 
@@ -170,12 +187,15 @@ class TicketApiTests(APITestCase):
             assignee=self.admin, creator=self.admin, sprint=self.active,
         )
         self.client.force_authenticate(self.employee)
-        self.assertEqual(self.client.get(self.list_url, {'priority': 'high'}).data['count'], 1)
+        self.assertEqual(self.client.get(
+            self.list_url, {'priority': 'high'}).data['count'], 1)
         self.assertEqual(
-            self.client.get(self.list_url, {'assignee': str(self.employee.id)}).data['count'], 1
+            self.client.get(self.list_url, {'assignee': str(
+                self.employee.id)}).data['count'], 1
         )
         self.assertEqual(
-            self.client.get(self.list_url, {'sprint': str(self.active.id)}).data['count'], 1
+            self.client.get(self.list_url, {'sprint': str(
+                self.active.id)}).data['count'], 1
         )
 
     def test_ticket_defaults_to_todo(self):
@@ -303,7 +323,6 @@ class TicketApiTests(APITestCase):
 
         self.assertIsNone(self.ticket.sprint)
 
-
     def test_ticket_creator_cannot_be_updated(self):
         other_user = User.objects.create_user(
             email='other@test.com',
@@ -323,7 +342,6 @@ class TicketApiTests(APITestCase):
             self.ticket.creator,
             self.admin
         )
-
 
     def test_ticket_status_can_be_updated_to_done(self):
         self.client.force_authenticate(self.admin)
@@ -359,7 +377,6 @@ class TicketApiTests(APITestCase):
             Ticket.Priority.HIGH
         )
 
-
     def test_backlog_endpoint_does_not_return_ticket_with_sprint(self):
         sprint = Sprint.objects.create(
             name='Sprint 1',
@@ -387,7 +404,6 @@ class TicketApiTests(APITestCase):
             ids
         )
 
-
     def test_delete_ticket_removes_ticket(self):
         ticket_id = self.ticket.id
 
@@ -404,7 +420,6 @@ class TicketApiTests(APITestCase):
                 id=ticket_id
             ).exists()
         )
-
 
     def test_patch_title_only(self):
         self.client.force_authenticate(self.admin)
@@ -425,7 +440,6 @@ class TicketApiTests(APITestCase):
             'Updated Ticket Title'
         )
 
-
     def test_patch_description_only(self):
         self.client.force_authenticate(self.admin)
 
@@ -445,7 +459,6 @@ class TicketApiTests(APITestCase):
             'New description'
         )
 
-
     def test_employee_cannot_delete_ticket(self):
         self.client.force_authenticate(self.employee)
 
@@ -454,7 +467,6 @@ class TicketApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 403)
-
 
     def test_invalid_ticket_id_returns_404(self):
         self.client.force_authenticate(self.employee)
@@ -489,7 +501,6 @@ class TicketApiTests(APITestCase):
             new_assignee
         )
 
-
     def test_change_assignee_invalid_user_returns_400(self):
         self.client.force_authenticate(self.admin)
 
@@ -502,7 +513,6 @@ class TicketApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-
 
     def test_employee_cannot_change_assignee(self):
         user = User.objects.create_user(
@@ -520,7 +530,6 @@ class TicketApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 403)
-
 
     def test_admin_can_change_creator(self):
         new_creator = User.objects.create_user(
@@ -546,7 +555,6 @@ class TicketApiTests(APITestCase):
             new_creator
         )
 
-
     def test_change_creator_invalid_user_returns_400(self):
         self.client.force_authenticate(self.admin)
 
@@ -559,7 +567,6 @@ class TicketApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-
 
     def test_employee_cannot_change_creator(self):
         user = User.objects.create_user(
@@ -577,7 +584,6 @@ class TicketApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 403)
-
 
     def test_admin_can_change_sprint(self):
         sprint = Sprint.objects.create(
@@ -604,7 +610,6 @@ class TicketApiTests(APITestCase):
             self.ticket.sprint,
             sprint
         )
-
 
     def test_admin_can_move_ticket_to_backlog_using_sprint_change(self):
         sprint = Sprint.objects.create(
@@ -633,7 +638,6 @@ class TicketApiTests(APITestCase):
 
         self.assertIsNone(self.ticket.sprint)
 
-
     def test_change_sprint_invalid_sprint_returns_400(self):
         self.client.force_authenticate(self.admin)
 
@@ -646,7 +650,6 @@ class TicketApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-
 
     def test_employee_cannot_change_sprint(self):
         sprint = Sprint.objects.create(
