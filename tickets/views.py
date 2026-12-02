@@ -14,7 +14,13 @@ from users.permissions import AdminPermission
 
 from .filters import TicketFilter, SprintFilter
 from .models import Ticket, Sprint
-from .serializers import TicketSerializer, SprintSerializer
+from .serializers import (
+        TicketSerializer,
+        SprintSerializer,
+        TicketAssigneeChangeSerializer,
+        TicketCreatorChangeSerializer,
+        TicketSprintChangeSerializer,
+    )
 
 User = get_user_model()
 
@@ -164,111 +170,63 @@ class TicketViewSet(BaseModelViewSet):
     @action(
         detail=True,
         methods=['patch'],
-        permission_classes=[IsAuthenticated, AdminPermission]
+        permission_classes=[IsAuthenticated, AdminPermission],
+        serializer_class=TicketAssigneeChangeSerializer,
     )
     def assignee_change(self, request, pk=None):
         ticket = self.get_object()
 
-        assignee_id = request.data.get('assignee')
-
-        if not assignee_id:
-            return Response(
-                {'detail': 'assignee is required'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        try:
-            assignee = User.objects.get(id=assignee_id)
-        except User.DoesNotExist:
-            return Response(
-                {'detail': 'User not found'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        ticket.assignee = assignee
-        ticket.save(update_fields=['assignee'])
-
-        return Response(
-            TicketSerializer(ticket).data,
-            status=status.HTTP_200_OK
+        serializer = TicketAssigneeChangeSerializer(
+            ticket,
+            data=request.data,
+            partial=True,
         )
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(serializer.data)
 
     @action(
         detail=True,
         methods=['patch'],
-        permission_classes=[IsAuthenticated, AdminPermission]
+        permission_classes=[IsAuthenticated, AdminPermission],
+        serializer_class=TicketCreatorChangeSerializer,
     )
     def creator_change(self, request, pk=None):
-        
         ticket = self.get_object()
 
-        creator_id = request.data.get('creator')
-
-        if not creator_id:
-            return Response(
-                {'detail': 'creator is required'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        try:
-            creator = User.objects.get(id=creator_id)
-        except User.DoesNotExist:
-            return Response(
-                {'detail': 'User not found'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        ticket.creator = creator
-        ticket.save(update_fields=['creator'])
-
-        return Response(
-            TicketSerializer(ticket).data,
-            status=status.HTTP_200_OK
+        serializer = TicketCreatorChangeSerializer(
+            ticket,
+            data=request.data,
+            partial=True,
         )
+
+        serializer.is_valid(raise_exception=True)
+        print(serializer.validated_data)
+        serializer.save()
+
+        return Response(serializer.data)
 
     @action(
         detail=True,
         methods=['patch'],
-        permission_classes=[IsAuthenticated, AdminPermission]
+        permission_classes=[IsAuthenticated, AdminPermission],
+        serializer_class=TicketSprintChangeSerializer,
     )
     def sprint_change(self, request, pk=None):
         ticket = self.get_object()
 
-        sprint_id = request.data.get('sprint')
-
-        if sprint_id is None:
-            ticket.sprint = None
-            ticket.save(update_fields=['sprint'])
-
-            return Response(
-                TicketSerializer(ticket).data,
-                status=status.HTTP_200_OK
-            )
-
-        try:
-            sprint = Sprint.objects.get(id=sprint_id)
-        except Sprint.DoesNotExist:
-            return Response(
-                {'detail': 'Sprint not found'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        if sprint.status == Sprint.Status.CLOSED:
-            return Response(
-                {
-                    'detail':
-                    'Cannot assign ticket to a closed sprint.'
-                },
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        ticket.sprint = sprint
-        ticket.save(update_fields=['sprint'])
-
-        return Response(
-            TicketSerializer(ticket).data,
-            status=status.HTTP_200_OK
+        serializer = TicketSprintChangeSerializer(
+            ticket,
+            data=request.data,
+            partial=True,
         )
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(serializer.data)
 
 class SprintViewSet(BaseModelViewSet):
     queryset = Sprint.objects.select_related('created_by')

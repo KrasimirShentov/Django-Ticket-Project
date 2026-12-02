@@ -1,6 +1,9 @@
 from rest_framework import serializers
-
 from .models import Sprint, Ticket
+
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
 
 class TicketSerializer(serializers.ModelSerializer):
     class Meta:
@@ -10,7 +13,7 @@ class TicketSerializer(serializers.ModelSerializer):
             'estimation', 'priority', 'status', 'sprint', 'created_at', 'updated_at',
         ]
         # creator is set from request.user in the view, never by the client
-        read_only_fields = ['id', 'creator', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'created_at', 'updated_at']
 
     # estimation >= 0, priority in (low, medium, high) and "assignee / sprint must exist"
     # are validated automatically by DRF (PositiveIntegerField, TextChoices, ForeignKey).
@@ -45,3 +48,57 @@ class SprintSerializer(serializers.ModelSerializer):
             )
 
         return attrs
+
+class TicketAssigneeChangeSerializer(serializers.ModelSerializer):
+    assignee = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(),
+        allow_null=True,
+        required=False,
+    )
+
+    class Meta:
+        model = Ticket
+        fields = ['assignee']
+
+
+class TicketCreatorChangeSerializer(serializers.ModelSerializer):
+    creator = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all()
+    )
+
+    class Meta:
+        model = Ticket
+        fields = ['creator']
+
+
+class TicketSprintChangeSerializer(serializers.ModelSerializer):
+    sprint = serializers.PrimaryKeyRelatedField(
+        queryset=Sprint.objects.all(),
+        allow_null=True,
+        required=False,
+    )
+
+    class Meta:
+        model = Ticket
+        fields = ['sprint']
+
+    def validate_sprint(self, sprint):
+        if sprint is None:
+            return sprint
+
+        ticket = self.instance
+
+        moving_to_new_sprint = (
+            ticket is None
+            or ticket.sprint_id != sprint.id
+        )
+
+        if (
+            sprint.status == Sprint.Status.CLOSED
+            and moving_to_new_sprint
+        ):
+            raise serializers.ValidationError(
+                'Cannot assign a ticket to a closed sprint.'
+            )
+
+        return sprint

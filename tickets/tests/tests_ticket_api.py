@@ -490,7 +490,7 @@ class TicketApiTests(APITestCase):
         )
 
 
-    def test_change_assignee_invalid_user_returns_404(self):
+    def test_change_assignee_invalid_user_returns_400(self):
         self.client.force_authenticate(self.admin)
 
         response = self.client.patch(
@@ -501,7 +501,7 @@ class TicketApiTests(APITestCase):
             }
         )
 
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 400)
 
 
     def test_employee_cannot_change_assignee(self):
@@ -547,7 +547,7 @@ class TicketApiTests(APITestCase):
         )
 
 
-    def test_change_creator_invalid_user_returns_404(self):
+    def test_change_creator_invalid_user_returns_400(self):
         self.client.force_authenticate(self.admin)
 
         response = self.client.patch(
@@ -558,7 +558,7 @@ class TicketApiTests(APITestCase):
             }
         )
 
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 400)
 
 
     def test_employee_cannot_change_creator(self):
@@ -634,7 +634,7 @@ class TicketApiTests(APITestCase):
         self.assertIsNone(self.ticket.sprint)
 
 
-    def test_change_sprint_invalid_sprint_returns_404(self):
+    def test_change_sprint_invalid_sprint_returns_400(self):
         self.client.force_authenticate(self.admin)
 
         response = self.client.patch(
@@ -645,7 +645,7 @@ class TicketApiTests(APITestCase):
             }
         )
 
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 400)
 
 
     def test_employee_cannot_change_sprint(self):
