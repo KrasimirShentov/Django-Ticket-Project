@@ -11,10 +11,12 @@ from django.contrib.auth.models import (
     PermissionsMixin
 )
 
+
 class UserManager(BaseUserManager):
     """
     Manager for users.
     """
+
     def create_user(self, email, password, **extra_fields):
         """
         Create and save new user with employee role (default user).

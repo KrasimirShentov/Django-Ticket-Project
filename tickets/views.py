@@ -15,19 +15,21 @@ from users.permissions import AdminPermission
 from .filters import TicketFilter, SprintFilter
 from .models import Ticket, Sprint
 from .serializers import (
-        TicketSerializer,
-        SprintSerializer,
-        TicketAssigneeChangeSerializer,
-        TicketCreatorChangeSerializer,
-        TicketSprintChangeSerializer,
-    )
+    TicketSerializer,
+    SprintSerializer,
+    TicketAssigneeChangeSerializer,
+    TicketCreatorChangeSerializer,
+    TicketSprintChangeSerializer,
+)
 
 User = get_user_model()
+
 
 class TicketPagination(PageNumberPagination):
     page_size = 10
     page_size_query_param = 'page_size'
     max_page_size = 100
+
 
 class BaseModelViewSet(viewsets.ModelViewSet):
     pagination_class = TicketPagination
@@ -88,7 +90,7 @@ class BaseModelViewSet(viewsets.ModelViewSet):
 
         assignee = data.get('assignee')
 
-        if(
+        if (
             restrict_assignee
             and assignee is not None
             and not self.request.user.is_staff
@@ -99,6 +101,7 @@ class BaseModelViewSet(viewsets.ModelViewSet):
             )
 
         return ticket_filter.qs
+
 
 class TicketViewSet(BaseModelViewSet):
     queryset = Ticket.objects.select_related('assignee', 'creator', 'sprint')
@@ -124,7 +127,6 @@ class TicketViewSet(BaseModelViewSet):
 
         return queryset
 
-
     @extend_schema(responses=TicketSerializer(many=True))
     @action(detail=False, methods=['get'])
     def backlog(self, request):
@@ -141,12 +143,12 @@ class TicketViewSet(BaseModelViewSet):
     @action(detail=False, methods=['get'],
             url_path=r'user/(?P<user_id>[^/.]+)',
             url_name='user-tickets')
-    def user_tickets(self, request, user_id = None):
+    def user_tickets(self, request, user_id=None):
         """Retrieve tickets assigneed to a specific user."""
 
         user_id = UUIDField().run_validation(user_id)
 
-        if(
+        if (
             not request.user.is_staff
             and request.user.pk != user_id
         ):
@@ -228,6 +230,7 @@ class TicketViewSet(BaseModelViewSet):
 
         return Response(serializer.data)
 
+
 class SprintViewSet(BaseModelViewSet):
     queryset = Sprint.objects.select_related('created_by')
     serializer_class = SprintSerializer
@@ -252,7 +255,7 @@ class SprintViewSet(BaseModelViewSet):
 
     @extend_schema(request=None, responses=SprintSerializer)
     @action(detail=True, methods=['post'])
-    def close(self, request, pk=None): # pylint: disable=unused-argument
+    def close(self, request, pk=None):  # pylint: disable=unused-argument
         """Close a sprint. Only administrators may do this"""
 
         sprint = self.get_object()
@@ -261,14 +264,14 @@ class SprintViewSet(BaseModelViewSet):
             sprint.status = Sprint.Status.CLOSED
 
             sprint.save(
-                update_fields = ['status', 'updated_at']
+                update_fields=['status', 'updated_at']
             )
 
         serializer = self.get_serializer(sprint)
 
         return Response(
             serializer.data,
-            status = status.HTTP_200_OK
+            status=status.HTTP_200_OK
         )
 
     @extend_schema(responses=TicketSerializer(many=True), filters=False,
@@ -280,36 +283,36 @@ class SprintViewSet(BaseModelViewSet):
                            description='Filter tickets by priority'
                        ),
                        OpenApiParameter(
-                            name='assignee',
-                            type=OpenApiTypes.UUID,
-                            description='Filter tickets by assignee'
-                        ),
-                        OpenApiParameter(
-                            name='status',
-                            type=OpenApiTypes.STR,
-                            enum=Ticket.Status.values,
-                            description='Filter tickets by status'
-                        ),
-                        OpenApiParameter(
-                            name='created_after',
-                            type=OpenApiTypes.DATE,
-                        ),
-                        OpenApiParameter(
-                            name='created_before',
-                            type=OpenApiTypes.DATE,
-                        ),
-                        OpenApiParameter(
-                            name='updated_after',
-                            type=OpenApiTypes.DATE,
-                        ),
-                        OpenApiParameter(
-                            name='updated_before',
-                            type=OpenApiTypes.DATE,
-                        ),
-                   ])
+                           name='assignee',
+                           type=OpenApiTypes.UUID,
+                           description='Filter tickets by assignee'
+                       ),
+        OpenApiParameter(
+                           name='status',
+                           type=OpenApiTypes.STR,
+                           enum=Ticket.Status.values,
+                           description='Filter tickets by status'
+                       ),
+        OpenApiParameter(
+                           name='created_after',
+                           type=OpenApiTypes.DATE,
+                       ),
+        OpenApiParameter(
+                           name='created_before',
+                           type=OpenApiTypes.DATE,
+                       ),
+        OpenApiParameter(
+                           name='updated_after',
+                           type=OpenApiTypes.DATE,
+                       ),
+        OpenApiParameter(
+                           name='updated_before',
+                           type=OpenApiTypes.DATE,
+                       ),
+    ])
     @action(detail=True, methods=['get'],
-        serializer_class=TicketSerializer,
-        filterset_class=TicketFilter)
+            serializer_class=TicketSerializer,
+            filterset_class=TicketFilter)
     def tickets(self, request, pk=None):
         """Retrieve tickets belonging to a specific sprint."""
 

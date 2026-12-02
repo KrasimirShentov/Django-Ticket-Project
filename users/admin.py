@@ -42,16 +42,16 @@ class UserAdmin(BaseUserAdmin):
     ]
 
     fieldsets = (
-        (None, {'fields': ('id', 'email', 'password'),},),
-        ('Personal Info', {'fields': ('name', 'role'),},),
+        (None, {'fields': ('id', 'email', 'password'), },),
+        ('Personal Info', {'fields': ('name', 'role'), },),
         ('Permissions', {'fields': (
             'is_active',
             'is_staff',
             'is_superuser',
             'groups',
             'user_permissions',
-        ),},),
-        ('Dates', {'fields': ('last_login',),},),
+        ), },),
+        ('Dates', {'fields': ('last_login',), },),
     )
 
     add_fieldsets = (

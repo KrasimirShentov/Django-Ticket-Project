@@ -8,6 +8,7 @@ class SuperUserPermission(BasePermission):
     """
     Allow access to superusers only.
     """
+
     def has_permission(self, request, view):
         return bool(
             request.user
@@ -20,6 +21,7 @@ class AdminPermission(BasePermission):
     """
     Allow access to admins.
     """
+
     def has_permission(self, request, view):
         return bool(
             request.user

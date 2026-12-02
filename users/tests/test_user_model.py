@@ -10,6 +10,7 @@ class UserModelTests(TestCase):
     """
     Test User Model.
     """
+
     def test_create_user_with_email_successful(self):
         """
         Test creating a user with email is successful.

@@ -10,6 +10,7 @@ from tickets.models import Sprint, Ticket
 
 User = get_user_model()
 
+
 class SprintApiTests(APITestCase):
 
     def setUp(self):
@@ -393,7 +394,6 @@ class SprintApiTests(APITestCase):
             before
         )
 
-
     def test_sprint_tickets_endpoint_returns_only_sprint_tickets(self):
         sprint_ticket = Ticket.objects.create(
             title='Sprint Ticket',
@@ -424,7 +424,6 @@ class SprintApiTests(APITestCase):
         self.assertIn(str(sprint_ticket.id), returned_ids)
         self.assertEqual(len(returned_ids), 1)
 
-
     def test_sprint_tickets_endpoint_empty(self):
         self.client.force_authenticate(self.employee)
 
@@ -434,7 +433,6 @@ class SprintApiTests(APITestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data['count'], 0)
-
 
     def test_close_endpoint_is_idempotent(self):
         self.client.force_authenticate(self.admin)
@@ -455,7 +453,6 @@ class SprintApiTests(APITestCase):
             Sprint.Status.CLOSED
         )
 
-
     def test_patch_description_only(self):
         self.client.force_authenticate(self.admin)
 
@@ -475,7 +472,6 @@ class SprintApiTests(APITestCase):
             'Updated description'
         )
 
-
     def test_patch_does_not_change_creator(self):
         creator = self.sprint.created_by
 
@@ -494,7 +490,6 @@ class SprintApiTests(APITestCase):
             self.sprint.created_by,
             creator
         )
-
 
     def test_filter_closed_sprints_only(self):
         self.sprint.status = Sprint.Status.CLOSED
@@ -518,7 +513,6 @@ class SprintApiTests(APITestCase):
                 sprint['status'],
                 Sprint.Status.CLOSED
             )
-
 
     def test_patch_name_does_not_change_dates(self):
         start_date = self.sprint.start_date
@@ -544,7 +538,6 @@ class SprintApiTests(APITestCase):
             self.sprint.end_date,
             end_date
         )
-
 
     def test_invalid_sprint_tickets_endpoint_returns_404(self):
         self.client.force_authenticate(self.employee)

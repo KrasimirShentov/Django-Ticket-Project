@@ -15,6 +15,7 @@ class UserRolesTest(TestCase):
     """
     Test User Roles Logic.
     """
+
     def setUp(self):
         self.superuser = get_user_model().objects.create_superuser(
             email='superuser@example.com',
@@ -83,7 +84,6 @@ class UserRolesTest(TestCase):
         self.assertFalse(self.employee.is_staff)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-
     def test_patch_me_ignores_privilege_escalation_fields(self):
         """
         Test that employees cannot elevate their own role via PATCH /me/.
@@ -128,7 +128,6 @@ class DeactivateUserApiTests(TestCase):
         )
 
         self.client = APIClient()
-
 
     def test_superuser_can_deactivate_regular_user(self):
         """
