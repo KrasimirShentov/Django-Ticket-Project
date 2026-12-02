@@ -367,7 +367,7 @@ class TicketApiTests(APITestCase):
             end_date=datetime.date.today() + datetime.timedelta(days=7),
             created_by=self.admin
         )
-        
+
         self.ticket.sprint = sprint
         self.ticket.save()
 

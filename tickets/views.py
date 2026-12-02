@@ -7,11 +7,9 @@ from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.serializers import UUIDField
+from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
-# TODO: replace IsAdminUser with IsAdmin from users.permissions once it exists
-# (an admin is a user with is_staff=True, which is what IsAdminUser checks)
-from rest_framework.permissions import IsAuthenticated
 from users.permissions import AdminPermission
 
 from .filters import TicketFilter, SprintFilter
@@ -74,8 +72,8 @@ class BaseModelViewSet(viewsets.ModelViewSet):
 
             if (
                 data_range is not None
-                and data_range.start is not None 
-                and data_range.stop is not None 
+                and data_range.start is not None
+                and data_range.stop is not None
                 and data_range.start > data_range.stop
             ):
                 raise ValidationError({
@@ -85,7 +83,7 @@ class BaseModelViewSet(viewsets.ModelViewSet):
         assignee = data.get('assignee')
 
         if(
-            restrict_assignee 
+            restrict_assignee
             and assignee is not None
             and not self.request.user.is_staff
             and assignee.pk != self.request.user.pk
@@ -120,7 +118,7 @@ class TicketViewSet(BaseModelViewSet):
 
         return queryset
 
-    
+
     @extend_schema(responses=TicketSerializer(many=True))
     @action(detail=False, methods=['get'])
     def backlog(self, request):
@@ -187,7 +185,7 @@ class SprintViewSet(BaseModelViewSet):
 
     @extend_schema(request=None, responses=SprintSerializer)
     @action(detail=True, methods=['post'])
-    def close(self, request, pk=None):
+    def close(self, request, pk=None): # pylint: disable=unused-argument
         """Close a sprint. Only administrators may do this"""
 
         sprint = self.get_object()
